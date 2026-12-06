@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Household Water Monitoring and Rationing System">
+    <title>WaterMonitor | Dashboard</title>
+    <link rel="stylesheet" href="frontend/css/style.css">
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">💧</div>
+        <div>
+            <h2>WaterMonitor</h2>
+            <small>Household Management</small>
+        </div>
+    </div>
+
+    <nav>
+        <p class="nav-heading">MAIN MENU</p>
+        <button class="nav-btn active" data-page="overview">▦ &nbsp; Overview</button>
+        <button class="nav-btn" data-page="tanks">▤ &nbsp; My Tanks</button>
+        <button class="nav-btn" data-page="readings">⌁ &nbsp; Water Readings</button>
+        <button class="nav-btn" data-page="predictions">◷ &nbsp; Predictions</button>
+        <button class="nav-btn" data-page="notifications">♧ &nbsp; Notifications <span id="navAlertCount" class="nav-count">0</span></button>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="connection-status">
+            <span id="connectionDot" class="status-dot offline"></span>
+            <div>
+                <strong>System Status</strong>
+                <small id="connectionStatus">Connecting...</small>
+            </div>
+        </div>
+        <p>Academic Project<br>Water Management System</p>
+    </div>
+</aside>
+
+<main class="main-content">
+
+    <header class="topbar">
+        <div>
+            <p class="breadcrumb">WATER MANAGEMENT / DASHBOARD</p>
+            <h1 id="pageTitle">Dashboard Overview</h1>
+            <p class="page-description">Monitor your household water resources.</p>
+        </div>
+        <div class="topbar-actions">
+            <span id="currentDate"></span>
+            <button id="refreshBtn" class="secondary-btn">↻ Refresh</button>
+        </div>
+    </header>
+
+    <div id="message" class="message" role="status"></div>
+
+    <!-- OVERVIEW -->
+    <section id="overview" class="page active">
+
+        <div class="welcome-section">
+            <div>
+                <h2>Water Management Overview</h2>
+                <p>Here is the current status of your household water supply.</p>
+            </div>
+            <span class="live-indicator"><span class="status-dot"></span> API Monitoring</span>
+        </div>
+
+        <div class="metrics">
+            <article class="metric-card">
+                <div class="metric-top"><span>Registered Tanks</span><span class="metric-icon blue">▤</span></div>
+                <strong id="tankCount">0</strong>
+                <small>Storage tanks</small>
+            </article>
+            <article class="metric-card">
+                <div class="metric-top"><span>Total Stored Water</span><span class="metric-icon cyan">💧</span></div>
+                <strong id="totalWater">0 L</strong>
+                <small>Combined available water</small>
+            </article>
+            <article class="metric-card">
+                <div class="metric-top"><span>Average Water Level</span><span class="metric-icon green">◉</span></div>
+                <strong id="averageLevel">0%</strong>
+                <small>Across registered tanks</small>
+            </article>
+            <article class="metric-card">
+                <div class="metric-top"><span>Notifications</span><span class="metric-icon orange">⚠</span></div>
+                <strong id="alertCount">0</strong>
+                <small>Recorded alerts</small>
+            </article>
+        </div>
+
+        <!-- LIVE IOT SIMULATION MONITOR -->
+        <div class="panel simulation-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Live IoT Simulation Monitor</h2>
+                    <p>Virtual sensor readings received from the simulator</p>
+                </div>
+                <span id="simulationStatus" class="status-label simulated">Checking...</span>
+            </div>
+            <div id="simulationMonitor">
+                <p class="empty-state">Loading simulated sensor data...</p>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <div><h2>Tank Monitoring</h2><p>Current water levels</p></div>
+                    <button class="text-btn" data-goto="tanks">Manage Tanks →</button>
+                </div>
+                <div id="tankOverview"><p class="empty-state">Loading tanks...</p></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div><h2>System Information</h2><p>Monitoring components</p></div>
+                </div>
+                <div class="system-item">
+                    <span class="system-icon">🖥</span>
+                    <div><strong>Backend API</strong><small>Spring Boot</small></div>
+                    <span id="apiStatus" class="status-label">Checking</span>
+                </div>
+                <div class="system-item">
+                    <span class="system-icon">🗄</span>
+                    <div><strong>Database</strong><small>MySQL storage</small></div>
+                    <span id="databaseStatus" class="status-label">Checking</span>
+                </div>
+                <div class="system-item">
+                    <span class="system-icon">📡</span>
+                    <div><strong>IoT Simulator</strong><small>Virtual sensor readings</small></div>
+                    <span class="status-label simulated">Simulated</span>
+                </div>
+                <div class="system-item">
+                    <span class="system-icon">✉</span>
+                    <div><strong>SMS Notifications</strong><small>Alert service</small></div>
+                    <span class="status-label simulated">Simulated</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <div><h2>Recent Notifications</h2><p>Latest water-level alerts</p></div>
+                <button class="text-btn" data-goto="notifications">View All →</button>
+            </div>
+            <div id="recentNotifications"><p class="empty-state">Loading notifications...</p></div>
+        </div>
+    </section>
+
+    <!-- TANKS -->
+    <section id="tanks" class="page">
+        <div class="section-heading">
+            <h2>Tank Management</h2>
+            <p>Register and manage household water storage tanks.</p>
+        </div>
+
+        <div class="panel">
+            <h2>Register New Tank</h2>
+            <p class="panel-description">Enter the internal dimensions of your tank.</p>
+
+            <form id="tankForm">
+                <div class="form-grid">
+                    <label>Tank Name
+                        <input id="tankName" type="text" placeholder="Main household tank" required>
+                    </label>
+                    <label>Tank Shape
+                        <select id="tankShape">
+                            <option value="CYLINDRICAL">Vertical Cylinder</option>
+                            <option value="RECTANGULAR">Rectangular</option>
+                        </select>
+                    </label>
+                    <label>Internal Height (cm)
+                        <input id="tankHeight" type="number" min="1" step="0.1" required>
+                    </label>
+                    <label id="diameterField">Internal Diameter (cm)
+                        <input id="tankDiameter" type="number" min="0.1" step="0.1" required>
+                    </label>
+                    <label id="lengthField" hidden>Internal Length (cm)
+                        <input id="tankLength" type="number" min="0.1" step="0.1">
+                    </label>
+                    <label id="widthField" hidden>Internal Width (cm)
+                        <input id="tankWidth" type="number" min="0.1" step="0.1">
+                    </label>
+                    <label>Current Water Level (cm)
+                        <input id="tankLevel" type="number" min="0" step="0.1" value="0" required>
+                    </label>
+                </div>
+                <button type="submit" class="primary-btn">+ Register Tank</button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>Registered Tanks</h2>
+            <div id="tankList"><p class="empty-state">Loading tanks...</p></div>
+        </div>
+    </section>
+
+    <!-- READINGS -->
+    <section id="readings" class="page">
+        <div class="section-heading">
+            <h2>Water Readings</h2>
+            <p>Record and review water-level measurements.</p>
+        </div>
+
+        <div class="panel">
+            <h2>Record New Reading</h2>
+            <form id="readingForm">
+                <div class="form-grid">
+                    <label>Select Tank
+                        <select id="readingTank" required><option value="">Select a tank</option></select>
+                    </label>
+                    <label>Current Water Level (cm)
+                        <input id="readingLevel" type="number" min="0" step="0.1" required>
+                    </label>
+                    <label>Reading Source
+                        <select id="readingSource">
+                            <option value="MANUAL">Manual Reading</option>
+                            <option value="IOT_SIMULATOR">IoT Simulator</option>
+                        </select>
+                    </label>
+                </div>
+                <button type="submit" class="primary-btn">Save Reading</button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>Reading History</h2>
+            <label class="filter-label">Filter by Tank
+                <select id="historyTank"><option value="">Select a tank</option></select>
+            </label>
+            <div id="readingHistory"><p class="empty-state">Select a tank to view history.</p></div>
+            <button id="exportHistory" class="secondary-btn">↓ Export History CSV</button>
+        </div>
+    </section>
+
+    <!-- PREDICTIONS -->
+    <section id="predictions" class="page">
+        <div class="section-heading">
+            <h2>Predictive Water Management</h2>
+            <p>Estimate future water availability from historical readings.</p>
+        </div>
+
+        <div class="panel">
+            <h2>Generate Water Prediction</h2>
+            <label class="filter-label">Select Tank
+                <select id="predictionTank"><option value="">Select a tank</option></select>
+            </label>
+            <button id="loadPrediction" class="primary-btn">Generate Prediction</button>
+        </div>
+
+        <div id="predictionResult">
+            <div class="panel"><p class="empty-state">Select a tank to generate a prediction.</p></div>
+        </div>
+
+        <div class="panel">
+            <h2>About Predictions</h2>
+            <p class="panel-description">The prediction engine analyses historical readings to estimate average water consumption, remaining supply and possible depletion dates. Accuracy depends on the quality and time interval of the readings.</p>
+        </div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section id="notifications" class="page">
+        <div class="section-heading">
+            <h2>Notification Centre</h2>
+            <p>Water shortage warnings and critical alerts.</p>
+        </div>
+
+        <div class="metrics notification-metrics">
+            <article class="metric-card"><span>Total Notifications</span><strong id="totalNotifications">0</strong></article>
+            <article class="metric-card"><span>Low Water Alerts</span><strong id="lowNotifications">0</strong></article>
+            <article class="metric-card"><span>Critical Alerts</span><strong id="criticalNotifications">0</strong></article>
+        </div>
+
+        <div class="panel">
+            <h2>Notification History</h2>
+            <label class="filter-label">Filter by Tank
+                <select id="notificationTank"><option value="">All Tanks</option></select>
+            </label>
+            <div id="notificationList"><p class="empty-state">Loading notifications...</p></div>
+        </div>
+    </section>
+
+    <footer>
+        <p>Household Water Monitoring and Rationing System</p>
+        <small>Academic Project · IoT Simulation · Predictive Water Management</small>
+    </footer>
+</main>
+
+<script src="frontend/js/app.js?v=20261205-2"></script>
+</body>
+</html>

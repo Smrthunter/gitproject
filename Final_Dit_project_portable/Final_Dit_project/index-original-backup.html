@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Household Water Monitor</title>
+<style>
+:root{--navy:#12304a;--blue:#1677b8;--bg:#f3f7fa;--ink:#1e293b;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#12304a,#1677b8);color:white;padding:25px max(20px,calc((100% - 1050px)/2))}
+header h1{margin:0 0 7px}header p{margin:0;color:#d9edf8}main{max-width:1050px;margin:24px auto;padding:0 18px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}button{border:0;border-radius:8px;padding:11px 15px;background:var(--blue);color:white;font-weight:bold;cursor:pointer}
+nav button{background:#e2edf4;color:var(--navy)}nav button.active{background:var(--navy);color:white}
+.panel{display:none}.panel.active{display:block}.card{background:white;border:1px solid #e2e8f0;border-radius:13px;padding:18px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.metric small{display:block;color:var(--muted);margin-bottom:8px}.metric strong{font-size:25px;color:var(--navy)}
+h2{font-size:20px;color:var(--navy);margin:0 0 15px}.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+label{display:block;font-size:13px;font-weight:bold;color:#475569;margin-bottom:6px}.field{margin-bottom:10px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+.note{background:#eef7fb;border-left:4px solid var(--blue);padding:12px;border-radius:7px;font-size:14px;line-height:1.5}
+.msg{padding:11px;border-radius:8px;margin-top:12px;background:#e8f7ef;color:#126442}.err{background:#fff0ed;color:#a83232}
+.item{border:1px solid #e2e8f0;border-radius:9px;padding:13px;margin:9px 0;display:flex;justify-content:space-between;gap:10px}
+table{width:100%;border-collapse:collapse;margin:12px 0}td,th{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0;font-size:14px}th{background:#f8fafc}
+.muted{color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:700px){.grid,.fields{grid-template-columns:1fr}.item{flex-direction:column}}
+</style></head><body>
+<header><h1>Household Water Monitor</h1><p>Monitor household tank levels, estimate consumption and plan daily water use.</p></header>
+<main><nav><button class="active" data-tab="overview">Overview</button><button data-tab="tanks">My tanks</button><button data-tab="reading">Record reading</button><button data-tab="history">History</button></nav>
+<section id="overview" class="panel active"><div class="grid">
+<div class="card metric"><small>Registered tanks</small><strong id="count">0</strong></div>
+<div class="card metric"><small>Current stored water</small><strong id="total">0 L</strong></div>
+<div class="card metric"><small>Recommended daily use</small><strong id="daily">0 L</strong></div></div>
+<div class="card"><h2>Water status</h2><div id="status" class="muted">Register a tank to begin.</div></div>
+<div class="note"><b>Prototype note:</b> Water heights are entered manually. The system estimates volume and compares readings to identify possible supply arrivals or consumption. No physical IoT sensor is connected.</div></section>
+<section id="tanks" class="panel"><div class="card"><h2>Register a tank</h2>
+<div class="fields"><div class="field"><label>Tank name</label><input id="name" placeholder="e.g. Main household tank"></div>
+<div class="field"><label>Shape</label><select id="shape"><option value="cyl">Vertical cylinder</option><option value="rect">Rectangular</option></select></div>
+<div class="field"><label>Internal height (cm)</label><input id="height" type="number" min="1"></div>
+<div class="field" id="diameterBox"><label>Internal diameter (cm)</label><input id="diameter" type="number" min="1"></div>
+<div class="field" id="lengthBox" hidden><label>Internal length (cm)</label><input id="length" type="number" min="1"></div>
+<div class="field" id="widthBox" hidden><label>Internal width (cm)</label><input id="width" type="number" min="1"></div>
+<div class="field"><label>Low-water warning (litres)</label><input id="threshold" type="number" min="0" value="200"></div>
+<div class="field"><label>Expected days until next supply</label><input id="days" type="number" min="1" value="3"></div></div>
+<button id="add">Save tank</button><div id="tankMsg"></div></div><div class="card"><h2>Registered tanks</h2><div id="tankList" class="muted">No tanks added.</div></div></section>
+<section id="reading" class="panel"><div class="card"><h2>Record water-level reading</h2>
+<div class="field"><label>Tank</label><select id="tankChoice"><option value="">Select a tank</option></select></div>
+<div class="fields"><div class="field"><label>Current water height (cm)</label><input id="waterHeight" type="number" min="0" step=".1"></div>
+<div class="field"><label>Date and time</label><input id="date" type="datetime-local"></div></div><button id="record">Save reading</button><div id="readingMsg"></div>
+<p class="note">Measure from the inside bottom of the tank to the water surface. Use the same method each time.</p></div></section>
+<section id="history" class="panel"><div class="card"><h2>Reading history</h2><div id="historyTable" class="muted">No readings yet.</div><button id="export">Export history (CSV)</button></div></section>
+</main><footer>Academic prototype · Data is saved in this browser on this device.</footer>
+<script>
+const KEY='householdWaterMonitor_v1';let db=JSON.parse(localStorage.getItem(KEY)||'{"tanks":[],"readings":[]}');const el=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=x=>Math.max(0,Number(x)||0).toLocaleString(undefined,{maximumFractionDigits:1});
+function cap(t){return t.shape==='cyl'?Math.PI*(t.diameter/2)**2*t.height/1000:t.length*t.width*t.height/1000}
+function vol(t,h){return t.capacity*Math.min(1,Math.max(0,h/t.height))}
+function ordered(id){return db.readings.filter(r=>r.tankId===id).sort((a,b)=>new Date(a.date)-new Date(b.date))}
+function latest(id){return ordered(id).slice(-1)[0]}
+function render(){localStorage.setItem(KEY,JSON.stringify(db));el('count').textContent=db.tanks.length;
+el('total').textContent=n(db.tanks.reduce((s,t)=>s+(latest(t.id)?.volume||0),0))+' L';
+el('daily').textContent=n(db.tanks.reduce((s,t)=>s+(latest(t.id)?.volume||0)/t.days,0))+' L';
+el('status').innerHTML=db.tanks.length?db.tanks.map(t=>{let r=latest(t.id),v=r?r.volume:0;return `<div class="item"><div><b>${esc(t.name)}</b><div class="muted">${n(v)} L of ${n(t.capacity)} L${r?' · '+new Date(r.date).toLocaleString(): ' · Awaiting first reading'}</div></div><b style="color:${r&&v<=t.threshold?'#bd3c3c':'#16845b'}">${r?(v<=t.threshold?'LOW WATER':'RECORDED'):'NO READING'}</b></div>`}).join(''):'Register a tank to begin.';
+el('tankList').innerHTML=db.tanks.length?db.tanks.map(t=>`<div class="item"><div><b>${esc(t.name)}</b><div class="muted">${n(t.capacity)} L capacity · Warning ${n(t.threshold)} L</div></div><button onclick="removeTank('${t.id}')">Delete</button></div>`).join(''):'No tanks added.';
+el('tankChoice').innerHTML='<option value="">Select a tank</option>'+db.tanks.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+let rs=db.readings.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));el('historyTable').innerHTML=rs.length?`<table><tr><th>Date</th><th>Tank</th><th>Height cm</th><th>Volume L</th><th>Change</th></tr>${rs.map(r=>`<tr><td>${new Date(r.date).toLocaleString()}</td><td>${esc(db.tanks.find(t=>t.id===r.tankId)?.name||'Deleted')}</td><td>${n(r.height)}</td><td>${n(r.volume)}</td><td>${esc(r.event)}</td></tr>`).join('')}</table>`:'No readings yet.'}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');el(b.dataset.tab).classList.add('active')});
+el('shape').onchange=()=>{let r=el('shape').value==='rect';el('diameterBox').hidden=r;el('lengthBox').hidden=!r;el('widthBox').hidden=!r};
+el('add').onclick=()=>{let shape=el('shape').value,t={id:crypto.randomUUID(),name:el('name').value.trim(),shape,height:+el('height').value,threshold:+el('threshold').value,days:+el('days').value};
+if(shape==='cyl')t.diameter=+el('diameter').value;else{t.length=+el('length').value;t.width=+el('width').value}
+if(!t.name||t.height<=0||(shape==='cyl'?t.diameter<=0:t.length<=0||t.width<=0)||t.days<1||t.threshold<0){el('tankMsg').innerHTML='<div class="msg err">Complete all fields with valid measurements.</div>';return}
+t.capacity=cap(t);db.tanks.push(t);el('tankMsg').innerHTML=`<div class="msg">Tank saved. Estimated capacity: ${n(t.capacity)} litres.</div>`;['name','height','diameter','length','width'].forEach(k=>el(k).value='');render()};
+window.removeTank=id=>{if(confirm('Delete this tank and its readings?')){db.tanks=db.tanks.filter(t=>t.id!==id);db.readings=db.readings.filter(r=>r.tankId!==id);render()}};
+el('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+el('record').onclick=()=>{let t=db.tanks.find(x=>x.id===el('tankChoice').value),h=+el('waterHeight').value,date=el('date').value;
+if(!t||!date||el('waterHeight').value===''||h<0||h>t.height){el('readingMsg').innerHTML='<div class="msg err">Choose a tank, date and valid height (0 to tank height).</div>';return}
+let v=vol(t,h),prev=ordered(t.id).slice(-1)[0],event='Initial reading';if(prev){let d=v-prev.volume;event=d>t.capacity*.02?'Possible supply arrival':d< -t.capacity*.02?'Possible consumption':'No significant change'}
+db.readings.push({id:crypto.randomUUID(),tankId:t.id,height:h,volume:v,date,event});el('readingMsg').innerHTML=`<div class="msg">Reading saved: ${n(v)} litres · ${event}.</div>`;el('waterHeight').value='';render()};
+el('export').onclick=()=>{let rows=[['Date','Tank','Height_cm','Estimated_volume_L','Change'],...db.readings.map(r=>[r.date,db.tanks.find(t=>t.id===r.tankId)?.name||'Deleted',r.height,r.volume,r.event])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='water_reading_history.csv';a.click();URL.revokeObjectURL(a.href)};
+render();
+</script></body></html>
